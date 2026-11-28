@@ -24,7 +24,7 @@ PY=python3
 command -v "$PY" >/dev/null 2>&1 || { echo "FATAL: python3 not found"; exit 2; }
 
 echo "=============================================================="
-echo " 100foom Q-7 -- exact tensor-decomposition verifier + Strassen"
+echo " Q-7 / Q-17 -- exact tensor-decomposition verifier, Strassen rank-7, Laderman rank-23"
 echo " host: $(uname -srm)   cores: $(nproc)   python: $($PY -V 2>&1)"
 echo "=============================================================="
 
@@ -98,13 +98,16 @@ run_one "strassen"      "$PY" strassen.py
 run_one "omega"         "$PY" omega.py
 run_one "json-accept"   "$PY" tensor_verify.py --check-file strassen_2x2x2.json
 run_expect_fail "json-reject" "$PY" tensor_verify.py --check-file strassen_2x2x2_CORRUPT.json
+run_one "laderman-algo"   "$PY" laderman_check.py
+run_one "laderman-accept" "$PY" tensor_verify.py --check-file laderman_3x3x3.json
+run_expect_fail "laderman-reject" "$PY" tensor_verify.py --check-file laderman_3x3x3_CORRUPT.json
 
 echo "--------------------------------------------------------------"
 echo "total wall time: ${total}s   (per-program logs: ./$LOGDIR/)"
 echo "--------------------------------------------------------------"
 
 if [[ $overall -eq 0 ]]; then
-    echo "PASS: all components -- exact verifier, rank-7 Strassen, omega anchor (exit 0)"
+    echo "PASS: all components -- exact verifier, rank-7 Strassen, rank-23 Laderman, omega anchor (exit 0)"
 else
     echo "FAIL: at least one component failed -- see the table and ./$LOGDIR/ (exit 1)"
 fi

@@ -1,4 +1,4 @@
-# 100foom Q-7 — exact tensor-decomposition verifier + verified Strassen decomposition
+# 100foom Q-7 / Q-17 — exact tensor-decomposition verifier, verified Strassen (rank 7) and Laderman (rank 23)
 
 **Ask (verbatim):** *"a script that verifies the tensor decomposition exactly"* — for the
 matrix-multiplication exponent.
@@ -28,21 +28,24 @@ the summary table of the run saved as `reference_output.txt`:
 
 ```
 ==============================================================
- 100foom Q-7 -- exact tensor-decomposition verifier + Strassen
+ Q-7 / Q-17 -- exact tensor-decomposition verifier, Strassen rank-7, Laderman rank-23
  host: Linux 6.8.0-124-generic x86_64   cores: 1   python: Python 3.11.15
 ==============================================================
-tensor_verify    PASS   0.25s  PASS: tensor_verify.py self-test (verifier accepts correct, rejects wrong)
-strassen         PASS   4.18s  PASS: strassen.py -- rank 7 verified exactly on <2,2,2>, algorithm matches naive matmul on all cross-check cases  [4.02s]
-omega            PASS   0.10s  PASS: omega.py -- value function and exponent anchors
-json-accept      PASS   0.20s  PASS: strassen_2x2x2.json: <2,2,2> rank 7 mode=full 64 components, 0 mismatches
-json-reject      PASS   0.21s  rejected as required (exit 1)
+tensor_verify    PASS   0.08s  PASS: tensor_verify.py self-test (verifier accepts correct, rejects wrong)
+strassen         PASS   1.62s  PASS: strassen.py -- rank 7 verified exactly on <2,2,2>, algorithm matches naive matmul on all cross-check cases  [1.56s]
+omega            PASS   0.03s  PASS: omega.py -- value function and exponent anchors
+json-accept      PASS   0.07s  PASS: strassen_2x2x2.json: <2,2,2> rank 7 mode=full 64 components, 0 mismatches
+json-reject      PASS   0.07s  rejected as required (exit 1)
+laderman-algo    PASS   0.33s  PASS: Laderman rank-23: 729-component exact identity + 200/200 algorithm cross-checks vs naive matmul
+laderman-accept  PASS   0.08s  PASS: laderman_3x3x3.json: <3,3,3> rank 23 mode=full 729 components, 0 mismatches
+laderman-reject  PASS   0.08s  rejected as required (exit 1)
 --------------------------------------------------------------
-total wall time: 4.94s   (per-program logs: ./last_run/)
+total wall time: 2.36s   (per-program logs: ./last_run/)
 --------------------------------------------------------------
-PASS: all components -- exact verifier, rank-7 Strassen, omega anchor (exit 0)
+PASS: all components -- exact verifier, rank-7 Strassen, rank-23 Laderman, omega anchor (exit 0)
 ```
 
-Wall clock varies with load on the shared vCPU: observed 4.9 s to 7.8 s across runs (see
+Wall clock varies with load on the shared vCPU: observed 2.1 s to 7.8 s across runs (see
 "Runtime" below). All numbers in this README are taken from real runs; `reference_output.txt`
 is the complete, unedited stdout of one of them.
 
@@ -58,6 +61,9 @@ is the complete, unedited stdout of one of them.
 | `verify.sh` | one command → PASS/FAIL table + exit code; per-program logs in `last_run/` |
 | `strassen_2x2x2.json` | the rank-7 decomposition in portable JSON (sparse form) — proves the verifier is general, not hardcoded |
 | `strassen_2x2x2_CORRUPT.json` | same file with one entry changed (`-1 → -2`); the verifier **must** reject it, and does |
+| `laderman_check.py` | runs the Laderman data two independent ways: exact 729-component tensor identity + 200 seeded algorithm-vs-naive matmul cross-checks |
+| `laderman_3x3x3.json` | Laderman's rank-23 decomposition of `<3,3,3>` in the same portable JSON form (Q-17 acceptance data) |
+| `laderman_3x3x3_CORRUPT.json` | same file with one coefficient of term 1's A-factor moved by `+1`; the verifier must reject it, and does |
 | `reference_output.txt` | byte-for-byte stdout of one clean `./verify.sh` run |
 
 Everything is deterministic: fixed seed `20261126` for the 200 random cases, and seeded
@@ -286,6 +292,56 @@ A checkable claim of that shape would have to supply **all** of:
    finite computation, and no decomposition verifier can check it.
 
 Step 3 is the boundary of this artifact.
+
+---
+
+## Q-17: Laderman's rank-23 `<3,3,3>` scheme as portable data
+
+Q-17 asks for the checker to carry both published schemes as data files. Strassen was
+already there; Laderman's 23-term scheme is now included as `laderman_3x3x3.json` in the
+same sparse JSON format, so the file is checkable by anyone without reading Python.
+
+Input format (unchanged, one line of it):
+
+```
+{"n": 3, "m": 3, "p": 3,
+ "terms": [[coeff, U, V, W], ...]}          # U ∈ Q^{n×m}, V ∈ Q^{m×p}, W ∈ Q^{n×p},
+                                            # each matrix dense nested lists OR sparse {"i,j": value}
+```
+
+A term contributes `coeff · U ⊗ V ⊗ W` to the `<n,m,p>` matrix-multiplication tensor. The
+checker sums all terms and compares each of the `n²m²p²` components to the Kronecker delta
+exactly, over `Q` (`fractions.Fraction`), never in floating point. Rank is the number of
+terms; for `<3,3,3>` that is 729 components.
+
+Provenance, stated exactly: the 23 A-forms, 23 B-forms and 9 output sums were transcribed
+from arXiv:1108.2830v3 §2.4 (Courtois/Bard/Hulme reprint Laderman's Maple listing;
+original J. D. Laderman, *Bull. Amer. Math. Soc.* 82(1), 1976, 126–128). The PDF's table
+layout displaces two B-factors, so the transcription had a real ambiguity at terms 1 and
+10. It was resolved by enumeration, not by guessing: of the 12 candidate assignments drawn
+from the displaced forms, exactly one reproduces the tensor (0 of 729 mismatches), the
+next best misses 7. The data file states this. Anyone can re-run the same test.
+
+Real output, this box, 1 vCPU:
+
+```
+$ python3 tensor_verify.py --check-file laderman_3x3x3.json
+[file] PASS: <3,3,3> mode=full rank=23 components_checked=729 mismatches=0
+$ python3 tensor_verify.py --check-file laderman_3x3x3_CORRUPT.json
+[file] FAIL: <3,3,3> mode=full rank=23 components_checked=729 mismatches=1
+[file]       max|actual-expected| = 1 (= 1)
+[file]       component[(i=0,j=0),(j'=1,k=1),(i'=0,k'=1)]  expected=0  actual=-1
+```
+
+The rejection case matters more than the acceptance case: one coefficient in one of the 23
+terms moved by `+1` breaks exactly one of the 729 components, and the checker names it.
+
+Second, `laderman_check.py` runs the same file as an *algorithm*:
+23 scalar products of linear forms in the entries of `A` and `B`, accumulated into `C`
+through the output matrices, then compared to naive `O(n³)` multiplication on 200 random
+3×3 integer matrices with entries in `[-9,9]`, seed `20261128` — 200/200 exact matches. The two checks fail
+differently: the tensor check is exhaustive but static, the algorithm check is a sample but
+runs the actual code path. Anything that only satisfies one of them is not a scheme.
 
 ---
 

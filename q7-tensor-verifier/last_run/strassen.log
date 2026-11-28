@@ -60,9 +60,9 @@ strassen.py -- Strassen 2x2 as an explicit rank-7 tensor decomposition
 [6] Kronecker-power (tau) ladder: explicit rank-7^tau decompositions of <2^tau,...>
   tau=1: shape <2,2,2> rank=7 (7*3 matrices, 2x2) -> PASS components_checked=64 mismatches=0  [0.00s]
   tau=1 cross-check n=2: 50/50 cases match naive matmul (exact integer arithmetic, seed=8); 50 cases had negative entries, 36 had zeros
-  tau=2: shape <4,4,4> rank=49 (49*3 matrices, 4x4) -> PASS components_checked=4096 mismatches=0  [0.04s]
+  tau=2: shape <4,4,4> rank=49 (49*3 matrices, 4x4) -> PASS components_checked=4096 mismatches=0  [0.03s]
   tau=2 cross-check n=4: 50/50 cases match naive matmul (exact integer arithmetic, seed=9); 50 cases had negative entries, 50 had zeros
-  tau=3: shape <8,8,8> rank=343 (343*3 matrices, 8x8) -> PASS components_checked=262144 mismatches=0  [0.80s]
+  tau=3: shape <8,8,8> rank=343 (343*3 matrices, 8x8) -> PASS components_checked=262144 mismatches=0  [0.66s]
   tau=3 cross-check n=8: 20/20 cases match naive matmul (exact integer arithmetic, seed=10); 20 cases had negative entries, 20 had zeros
 
 [7] exponent anchor
@@ -108,4 +108,4 @@ strassen.py -- Strassen 2x2 as an explicit rank-7 tensor decomposition
   The plain Kronecker ladder verified in strassen.py shows R_tau = 7^tau exactly,
   so no saving of this kind is present in Strassen's decomposition itself.
 
-PASS: strassen.py -- rank 7 verified exactly on <2,2,2>, algorithm matches naive matmul on all cross-check cases  [1.65s]
+PASS: strassen.py -- rank 7 verified exactly on <2,2,2>, algorithm matches naive matmul on all cross-check cases  [1.56s]
